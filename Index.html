@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PS5 BCB LED Controller</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111318;
+      --card: #1b1f29;
+      --border: #2c3344;
+      --text: #f3f5fa;
+      --muted: #9aa4b8;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: grid;
+      gap: 15px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    .status {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    button {
+      border: 1px solid var(--border);
+      background: #252b39;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled,
+    input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .primary,
+    .active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .panel {
+      display: grid;
+      gap: 8px;
+      background: #141821;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .picker-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #141821;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+    input[type="color"] {
+      width: 64px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .swatch {
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div>
+      <h1>PS5 BCB LED Control</h1>
+      <p id="status" class="status">Disconnected</p>
+    </div>
+
+    <button id="connectBtn" class="primary">Connect to PS5-BCB-LED</button>
+
+    <div class="row-2">
+      <button id="onBtn" disabled>Turn ON</button>
+      <button id="offBtn" disabled>Turn OFF</button>
+    </div>
+
+    <label class="picker-wrap">
+      <span>Color (<code id="hexLabel">#FF0080</code>)</span>
+      <input id="colorPicker" type="color" value="#ff0080" disabled />
+    </label>
+
+    <label class="panel">
+      <span class="label-row">
+        <span>Brightness</span>
+        <strong id="brightLabel">100%</strong>
+      </span>
+      <input id="brightSlider" type="range" min="0" max="255" value="255" disabled />
+    </label>
+
+    <div class="row-3">
+      <button id="solidBtn" class="active" disabled>Solid</button>
+      <button id="breatheBtn" disabled>Breathe</button>
+      <button id="rainbowBtn" disabled>Rainbow</button>
+    </div>
+
+    <label class="panel">
+      <span class="label-row">
+        <span>Fade / Cycle Speed</span>
+        <strong id="speedLabel">50%</strong>
+      </span>
+      <input id="speedSlider" type="range" min="1" max="100" value="50" disabled />
+    </label>
+
+    <div class="swatches" id="swatches">
+      <button class="swatch" data-hex="#ff0000" style="background:#ff0000" aria-label="Red" disabled></button>
+      <button class="swatch" data-hex="#00ff00" style="background:#00ff00" aria-label="Green" disabled></button>
+      <button class="swatch" data-hex="#0000ff" style="background:#0000ff" aria-label="Blue" disabled></button>
+      <button class="swatch" data-hex="#ffff00" style="background:#ffff00" aria-label="Yellow" disabled></button>
+      <button class="swatch" data-hex="#00ffff" style="background:#00ffff" aria-label="Cyan" disabled></button>
+      <button class="swatch" data-hex="#8000ff" style="background:#8000ff" aria-label="Purple" disabled></button>
+      <button class="swatch" data-hex="#ff0080" style="background:#ff0080" aria-label="Hot Pink" disabled></button>
+      <button class="swatch" data-hex="#ffffff" style="background:#ffffff" aria-label="White" disabled></button>
+    </div>
+  </main>
+
+  <script>
+    const SERVICE_UUID = "19b10000-e8f2-537e-4f6c-d104768a1214";
+    const CHAR_UUID = "19b10001-e8f2-537e-4f6c-d104768a1214";
+
+    const statusEl = document.getElementById("status");
+    const connectBtn = document.getElementById("connectBtn");
+    const onBtn = document.getElementById("onBtn");
+    const offBtn = document.getElementById("offBtn");
+    const colorPicker = document.getElementById("colorPicker");
+    const hexLabel = document.getElementById("hexLabel");
+    const brightSlider = document.getElementById("brightSlider");
+    const brightLabel = document.getElementById("brightLabel");
+    const solidBtn = document.getElementById("solidBtn");
+    const breatheBtn = document.getElementById("breatheBtn");
+    const rainbowBtn = document.getElementById("rainbowBtn");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedLabel = document.getElementById("speedLabel");
+    const swatchBtns = Array.from(document.querySelectorAll(".swatch"));
+
+    let bleDevice = null;
+    let ledChar = null;
+    let writeQueue = Promise.resolve();
+
+    let isOn = false;
+    let currentHex = "#ff0080";
+    let currentBrightness = 255;
+    let currentMode = 0; // 0 = Solid, 1 = Breathe, 2 = Rainbow
+    let currentSpeed = 50; // 1..100
+
+    function setControlsEnabled(enabled) {
+      onBtn.disabled = !enabled;
+      offBtn.disabled = !enabled;
+      colorPicker.disabled = !enabled;
+      brightSlider.disabled = !enabled;
+      solidBtn.disabled = !enabled;
+      breatheBtn.disabled = !enabled;
+      rainbowBtn.disabled = !enabled;
+      speedSlider.disabled = !enabled;
+      swatchBtns.forEach((btn) => { btn.disabled = !enabled; });
+    }
+
+    function setPowerButtons(on) {
+      isOn = on;
+      onBtn.classList.toggle("active", on);
+      offBtn.classList.toggle("active", !on);
+    }
+
+    function setActiveModeButton(mode) {
+      currentMode = mode;
+      solidBtn.classList.toggle("active", mode === 0);
+      breatheBtn.classList.toggle("active", mode === 1);
+      rainbowBtn.classList.toggle("active", mode === 2);
+    }
+
+    function toHexByte(num) {
+      return num.toString(16).padStart(2, "0");
+    }
+
+    function parseHex(hex) {
+      const clean = hex.replace("#", "");
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+      ];
+    }
+
+    function applyStateFromDevice(dataView) {
+      if (dataView.byteLength < 7) return;
+
+      const devOn = dataView.getUint8(0) !== 0;
+      const r = dataView.getUint8(1);
+      const g = dataView.getUint8(2);
+      const b = dataView.getUint8(3);
+      const bright = dataView.getUint8(4);
+      const rawMode = dataView.getUint8(5);
+      const rawSpeed = dataView.getUint8(6);
+
+      currentHex = "#" + toHexByte(r) + toHexByte(g) + toHexByte(b);
+      colorPicker.value = currentHex;
+      hexLabel.textContent = currentHex.toUpperCase();
+
+      currentBrightness = bright;
+      brightSlider.value = String(bright);
+      brightLabel.textContent = Math.round((bright / 255) * 100) + "%";
+
+      setActiveModeButton(rawMode <= 2 ? rawMode : 0);
+
+      currentSpeed = Math.min(100, Math.max(1, rawSpeed));
+      speedSlider.value = String(currentSpeed);
+      speedLabel.textContent = currentSpeed + "%";
+
+      setPowerButtons(devOn);
+    }
+
+    function sendState() {
+      if (!ledChar) return;
+      const [r, g, b] = parseHex(currentHex);
+      const payload = new Uint8Array([
+        isOn ? 1 : 0,
+        r,
+        g,
+        b,
+        currentBrightness,
+        currentMode,
+        currentSpeed,
+      ]);
+
+      writeQueue = writeQueue
+        .then(() => {
+          if (ledChar.properties.writeWithoutResponse && ledChar.writeValueWithoutResponse) {
+            return ledChar.writeValueWithoutResponse(payload);
+          }
+          return ledChar.writeValue(payload);
+        })
+        .catch((err) => {
+          statusEl.textContent = "Write error: " + err.message;
+        });
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        statusEl.textContent = "Web Bluetooth requires Chrome over HTTPS or localhost.";
+        return;
+      }
+
+      if (bleDevice && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+        return;
+      }
+
+      try {
+        statusEl.textContent = "Scanning for PS5-BCB-LED...";
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "PS5-BCB-LED" }],
+          optionalServices: [SERVICE_UUID],
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          ledChar = null;
+          setControlsEnabled(false);
+          onBtn.classList.remove("active");
+          offBtn.classList.remove("active");
+          connectBtn.textContent = "Connect to PS5-BCB-LED";
+          statusEl.textContent = "Disconnected";
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        ledChar = await service.getCharacteristic(CHAR_UUID);
+
+        const saved = await ledChar.readValue();
+        applyStateFromDevice(saved);
+
+        setControlsEnabled(true);
+        connectBtn.textContent = "Disconnect";
+        statusEl.textContent = "Connected and synced with PS5-BCB-LED";
+      } catch (err) {
+        statusEl.textContent = "Connection canceled: " + err.message;
+      }
+    });
+
+    onBtn.addEventListener("click", () => {
+      setPowerButtons(true);
+      sendState();
+    });
+
+    offBtn.addEventListener("click", () => {
+      setPowerButtons(false);
+      sendState();
+    });
+
+    colorPicker.addEventListener("input", () => {
+      currentHex = colorPicker.value.toLowerCase();
+      hexLabel.textContent = currentHex.toUpperCase();
+      if (currentMode === 2) setActiveModeButton(0);
+      setPowerButtons(true);
+      sendState();
+    });
+
+    brightSlider.addEventListener("input", () => {
+      currentBrightness = Number(brightSlider.value);
+      brightLabel.textContent = Math.round((currentBrightness / 255) * 100) + "%";
+      sendState();
+    });
+
+    speedSlider.addEventListener("input", () => {
+      currentSpeed = Number(speedSlider.value);
+      speedLabel.textContent = currentSpeed + "%";
+      sendState();
+    });
+
+    solidBtn.addEventListener("click", () => {
+      setActiveModeButton(0);
+      setPowerButtons(true);
+      sendState();
+    });
+
+    breatheBtn.addEventListener("click", () => {
+      setActiveModeButton(1);
+      setPowerButtons(true);
+      sendState();
+    });
+
+    rainbowBtn.addEventListener("click", () => {
+      setActiveModeButton(2);
+      setPowerButtons(true);
+      sendState();
+    });
+
+    swatchBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentHex = btn.dataset.hex.toLowerCase();
+        colorPicker.value = currentHex;
+        hexLabel.textContent = currentHex.toUpperCase();
+        if (currentMode === 2) setActiveModeButton(0);
+        setPowerButtons(true);
+        sendState();
+      });
+    });
+  </script>
+</body>
+</html>
