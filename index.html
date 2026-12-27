@@ -163,6 +163,15 @@
       <input id="speedSlider" type="range" min="1" max="100" value="50" disabled />
     </label>
 
+    <div class="panel">
+      <div class="label-row">
+        <span>Auto-Sleep Timer</span>
+        <strong id="sleepLabel">Off (30 min)</strong>
+      </div>
+      <input id="sleepSlider" type="range" min="1" max="120" value="30" disabled />
+      <button id="sleepBtn" disabled>Sleep Timer: OFF</button>
+    </div>
+
     <div class="swatches" id="swatches">
       <button class="swatch" data-hex="#ff0000" style="background:#ff0000" aria-label="Red" disabled></button>
       <button class="swatch" data-hex="#00ff00" style="background:#00ff00" aria-label="Green" disabled></button>
@@ -192,6 +201,9 @@
     const rainbowBtn = document.getElementById("rainbowBtn");
     const speedSlider = document.getElementById("speedSlider");
     const speedLabel = document.getElementById("speedLabel");
+    const sleepSlider = document.getElementById("sleepSlider");
+    const sleepLabel = document.getElementById("sleepLabel");
+    const sleepBtn = document.getElementById("sleepBtn");
     const swatchBtns = Array.from(document.querySelectorAll(".swatch"));
 
     let bleDevice = null;
@@ -203,6 +215,8 @@
     let currentBrightness = 255;
     let currentMode = 0; // 0 = Solid, 1 = Breathe, 2 = Rainbow
     let currentSpeed = 50; // 1..100
+    let sleepEnabled = false;
+    let sleepMinutes = 30; // 1..120
 
     function setControlsEnabled(enabled) {
       onBtn.disabled = !enabled;
@@ -213,6 +227,8 @@
       breatheBtn.disabled = !enabled;
       rainbowBtn.disabled = !enabled;
       speedSlider.disabled = !enabled;
+      sleepSlider.disabled = !enabled;
+      sleepBtn.disabled = !enabled;
       swatchBtns.forEach((btn) => { btn.disabled = !enabled; });
     }
 
@@ -227,6 +243,16 @@
       solidBtn.classList.toggle("active", mode === 0);
       breatheBtn.classList.toggle("active", mode === 1);
       rainbowBtn.classList.toggle("active", mode === 2);
+    }
+
+    function refreshSleepUI() {
+      sleepBtn.classList.toggle("active", sleepEnabled);
+      sleepBtn.textContent = sleepEnabled
+        ? `Sleep Timer: ${sleepMinutes} min`
+        : "Sleep Timer: OFF";
+      sleepLabel.textContent = sleepEnabled
+        ? `Active (${sleepMinutes} min)`
+        : `Off (${sleepMinutes} min)`;
     }
 
     function toHexByte(num) {
@@ -267,12 +293,25 @@
       speedSlider.value = String(currentSpeed);
       speedLabel.textContent = currentSpeed + "%";
 
+      if (dataView.byteLength >= 8) {
+        const rawSleep = dataView.getUint8(7);
+        if (rawSleep === 0) {
+          sleepEnabled = false;
+        } else {
+          sleepEnabled = true;
+          sleepMinutes = Math.min(120, Math.max(1, rawSleep));
+          sleepSlider.value = String(sleepMinutes);
+        }
+        refreshSleepUI();
+      }
+
       setPowerButtons(devOn);
     }
 
     function sendState() {
       if (!ledChar) return;
       const [r, g, b] = parseHex(currentHex);
+      const sleepByte = sleepEnabled ? sleepMinutes : 0;
       const payload = new Uint8Array([
         isOn ? 1 : 0,
         r,
@@ -281,6 +320,7 @@
         currentBrightness,
         currentMode,
         currentSpeed,
+        sleepByte,
       ]);
 
       writeQueue = writeQueue
@@ -367,6 +407,18 @@
       sendState();
     });
 
+    sleepSlider.addEventListener("input", () => {
+      sleepMinutes = Number(sleepSlider.value);
+      refreshSleepUI();
+      if (sleepEnabled) sendState();
+    });
+
+    sleepBtn.addEventListener("click", () => {
+      sleepEnabled = !sleepEnabled;
+      refreshSleepUI();
+      sendState();
+    });
+
     solidBtn.addEventListener("click", () => {
       setActiveModeButton(0);
       setPowerButtons(true);
@@ -395,6 +447,8 @@
         sendState();
       });
     });
+
+    refreshSleepUI();
   </script>
 </body>
 </html>
