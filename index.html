@@ -196,6 +196,7 @@
       </div>
       <input id="sleepSlider" type="range" min="1" max="120" value="30" disabled />
       <button id="sleepBtn" disabled>Sleep Timer: OFF</button>
+      <button id="rumbleOverlayBtn" disabled>Rumble Overlay: OFF</button>
     </div>
   </main>
 
@@ -230,6 +231,7 @@
     const sleepSlider = el("sleepSlider");
     const sleepLabel = el("sleepLabel");
     const sleepBtn = el("sleepBtn");
+    const rumbleOverlayBtn = el("rumbleOverlayBtn");
 
     let bleDevice = null;
     let ledChar = null;
@@ -242,6 +244,7 @@
     let currentSpeed = 50;
     let sleepEnabled = false;
     let sleepMinutes = 30;
+    let rumbleOverlay = false;
     let dragging = false;
     let lavaColors = ["#ff2a00", "#ff9900", "#9900ff"];
     let lavaIdx = 0;
@@ -314,8 +317,7 @@
       lavaSlots.innerHTML = "";
       lavaColors.forEach((c, i) => {
         const b = document.createElement("button");
-        b.type = "button";
-        b.className = "lava-slot" + (i === lavaIdx ? " sel" : "");
+        b.type = "button";        b.className = "lava-slot" + (i === lavaIdx ? " sel" : "");
         b.style.background = c;
         b.disabled = !isConnected;
         b.onclick = () => {
@@ -333,7 +335,7 @@
 
     function setEn(e) {
       isConnected = e;
-      [onBtn, offBtn, brightSlider, solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn, speedSlider, sleepSlider, sleepBtn]
+      [onBtn, offBtn, brightSlider, solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn, speedSlider, sleepSlider, sleepBtn, rumbleOverlayBtn]
         .forEach((x) => { x.disabled = !e; });
       wheelWrap.classList.toggle("disabled", !e);
       renderLava();
@@ -363,9 +365,15 @@
       sleepLabel.textContent = sleepEnabled ? `Active (${sleepMinutes} min)` : `Off (${sleepMinutes} min)`;
     }
 
+    function refOverlay() {
+      rumbleOverlayBtn.classList.toggle("active", rumbleOverlay);
+      rumbleOverlayBtn.textContent = rumbleOverlay ? "Rumble Overlay: ON" : "Rumble Overlay: OFF";
+    }
+
     function send() {
       if (!ledChar) return;
       const [r, g, b] = ph(currentHex);
+      const byte7 = (rumbleOverlay ? 0x80 : 0) | (sleepEnabled ? sleepMinutes : 0);
       const arr = [
         isOn ? 1 : 0,
         r,
@@ -374,7 +382,7 @@
         currentBrightness,
         currentMode,
         currentSpeed,
-        sleepEnabled ? sleepMinutes : 0,
+        byte7,
         lavaColors.length
       ];
       for (let i = 0; i < 6; i++) {
@@ -429,7 +437,9 @@
       speedSlider.value = String(currentSpeed);
       speedLabel.textContent = currentSpeed + "%";
       if (v.byteLength >= 8) {
-        const rs = v.getUint8(7);
+        const raw7 = v.getUint8(7);
+        rumbleOverlay = (raw7 & 0x80) !== 0;
+        const rs = raw7 & 0x7f;
         if (!rs) sleepEnabled = false;
         else {
           sleepEnabled = true;
@@ -437,6 +447,7 @@
           sleepSlider.value = String(sleepMinutes);
         }
         refSleep();
+        refOverlay();
       }
       renderLava();
       setPwr(v.getUint8(0) !== 0);
@@ -507,6 +518,11 @@
       refSleep();
       send();
     };
+    rumbleOverlayBtn.onclick = () => {
+      rumbleOverlay = !rumbleOverlay;
+      refOverlay();
+      send();
+    };
     addLavaBtn.onclick = () => {
       if (lavaColors.length >= 6) return;
       lavaColors.push(currentHex);
@@ -532,6 +548,8 @@
     placeThumb(currentHex);
     renderLava();
     refSleep();
+    refOverlay();
   </script>
 </body>
 </html>
+
