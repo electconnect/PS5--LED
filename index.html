@@ -1,555 +1,659 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PS5 BCB LED Controller</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #111318;
-      --card: #1b1f29;
-      --border: #2c3344;
-      --text: #f3f5fa;
-      --muted: #9aa4b8;
-      --accent: #3b82f6;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: grid;
-      place-items: center;
-      padding: 20px;
-    }
-    .card {
-      width: 100%;
-      max-width: 390px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
-      display: grid;
-      gap: 14px;
-    }
-    h1 { margin: 0; font-size: 1.2rem; }
-    .status { margin: 0; font-size: 0.9rem; color: var(--muted); }
-    button {
-      border: 1px solid var(--border);
-      background: #252b39;
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 4px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:disabled, input:disabled { opacity: 0.45; cursor: not-allowed; }
-    .primary, .active { background: var(--accent); border-color: var(--accent); }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-    .panel {
-      display: grid;
-      gap: 8px;
-      background: #141821;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-    .label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-    }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .dial-panel {
-      display: grid;
-      gap: 10px;
-      justify-items: center;
-      background: #141821;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .dial-panel .label-row { width: 100%; }
-    .hex-chip { display: inline-flex; align-items: center; gap: 6px; }
-    .hex-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      background: #ff0080;
-    }
-    .wheel-wrap {
-      position: relative;
-      width: 220px;
-      height: 220px;
-      touch-action: none;
-      user-select: none;
-    }
-    .wheel-wrap.disabled { opacity: 0.45; pointer-events: none; }
-    #colorWheel {
-      display: block;
-      width: 220px;
-      height: 220px;
-      border-radius: 50%;
-      cursor: crosshair;
-      box-shadow: 0 0 0 2px var(--border);
-    }
-    .wheel-thumb {
-      position: absolute;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 3px solid #fff;
-      box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      left: 50%;
-      top: 50%;
-      background: #ff0080;
-    }
-    .lava-slots { display: flex; gap: 8px; flex-wrap: wrap; }
-    .lava-slot {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      padding: 0;
-    }
-    .lava-slot.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
-    .hidden { display: none; }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PS5 BCB LED Controller</title>
+<style>
+:root {
+color-scheme: dark;
+--bg: #111318;
+--card: rgba(27, 31, 41, 0.9);
+--border: #2c3344;
+--text: #f3f5fa;
+--muted: #9aa4b8;
+--accent: #3b82f6;
+}
+* { box-sizing: border-box; }
+body {
+margin: 0;
+min-height: 100vh;
+font-family: system-ui, -apple-system, sans-serif;
+background-color: var(--bg);
+background-size: cover;
+background-position: center;
+background-attachment: fixed;
+color: var(--text);
+display: grid;
+place-items: center;
+padding: 20px;
+}
+.card {
+width: 100%;
+max-width: 390px;
+background: var(--card);
+backdrop-filter: blur(10px);
+border: 1px solid var(--border);
+border-radius: 18px;
+padding: 22px;
+display: grid;
+gap: 14px;
+}
+h1 { margin: 0; font-size: 1.2rem; }
+.status { margin: 0; font-size: 0.9rem; color: var(--muted); }
+button {
+border: 1px solid var(--border);
+background: #252b39;
+color: var(--text);
+border-radius: 12px;
+padding: 10px 4px;
+font-size: 0.78rem;
+font-weight: 600;
+cursor: pointer;
+}
+button:disabled, input:disabled { opacity: 0.45; cursor: not-allowed; }
+.primary, .active { background: var(--accent); border-color: var(--accent); }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.row-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.panel {
+display: grid;
+gap: 8px;
+background: rgba(20, 24, 33, 0.88);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 12px 14px;
+}
+.label-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 0.9rem;
+}
+input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.dial-panel {
+display: grid;
+gap: 10px;
+justify-items: center;
+background: rgba(20, 24, 33, 0.88);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 14px;
+}
+.dial-panel .label-row { width: 100%; }
+.hex-chip { display: inline-flex; align-items: center; gap: 6px; }
+.hex-dot {
+width: 14px;
+height: 14px;
+border-radius: 50%;
+border: 1px solid rgba(255, 255, 255, 0.35);
+background: #ff0080;
+}
+.wheel-wrap {
+position: relative;
+width: 220px;
+height: 220px;
+touch-action: none;
+user-select: none;
+}
+.wheel-wrap.disabled { opacity: 0.45; pointer-events: none; }
+#colorWheel {
+display: block;
+width: 220px;
+height: 220px;
+border-radius: 50%;
+cursor: crosshair;
+box-shadow: 0 0 0 2px var(--border);
+}
+.wheel-thumb {
+position: absolute;
+width: 22px;
+height: 22px;
+border-radius: 50%;
+border: 3px solid #fff;
+box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7);
+transform: translate(-50%, -50%);
+pointer-events: none;
+left: 50%;
+top: 50%;
+background: #ff0080;
+}
+.lava-slots { display: flex; gap: 8px; flex-wrap: wrap; }
+.lava-slot {
+width: 34px;
+height: 34px;
+border-radius: 50%;
+border: 2px solid rgba(255, 255, 255, 0.28);
+padding: 0;
+}
+.lava-slot.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.hidden { display: none; }
+</style>
 </head>
 <body>
-  <main class="card">
-    <div>
-      <h1>PS5 BCB LED Control</h1>
-      <p id="status" class="status">Disconnected</p>
-    </div>
+<main class="card">
+<div>
+<h1>PS5 BCB LED Control</h1>
+<p id="status" class="status">Disconnected</p>
+</div>
 
-    <button id="connectBtn" class="primary">Connect to PS5-BCB-LED</button>
+<button id="connectBtn" class="primary">Connect to PS5-BCB-LED</button>
 
-    <div class="row-2">
-      <button id="onBtn" disabled>Turn ON</button>
-      <button id="offBtn" disabled>Turn OFF</button>
-    </div>
+<div class="row-2">
+<button id="onBtn" disabled>Turn ON</button>
+<button id="offBtn" disabled>Turn OFF</button>
+</div>
 
-    <div class="dial-panel">
-      <div class="label-row">
-        <span>Color Dial</span>
-        <span class="hex-chip">
-          <span id="hexDot" class="hex-dot"></span>
-          <code id="hexLabel">#FF0080</code>
-        </span>
-      </div>
-      <div id="wheelWrap" class="wheel-wrap disabled">
-        <canvas id="colorWheel" width="220" height="220"></canvas>
-        <div id="wheelThumb" class="wheel-thumb"></div>
-      </div>
-    </div>
+<div class="dial-panel">
+<div class="label-row">
+<span>Color Dial</span>
+<span class="hex-chip">
+<span id="hexDot" class="hex-dot"></span>
+<code id="hexLabel">#FF0080</code>
+</span>
+</div>
+<div id="wheelWrap" class="wheel-wrap disabled">
+<canvas id="colorWheel" width="220" height="220"></canvas>
+<div id="wheelThumb" class="wheel-thumb"></div>
+</div>
+</div>
 
-    <label class="panel">
-      <span class="label-row">
-        <span>Brightness</span>
-        <strong id="brightLabel">100%</strong>
-      </span>
-      <input id="brightSlider" type="range" min="0" max="255" value="255" disabled />
-    </label>
+<label class="panel">
+<span class="label-row">
+<span>Brightness</span>
+<strong id="brightLabel">100%</strong>
+</span>
+<input id="brightSlider" type="range" min="0" max="255" value="255" disabled />
+</label>
 
-    <div class="row-5">
-      <button id="solidBtn" class="active" disabled>Solid</button>
-      <button id="breatheBtn" disabled>Breathe</button>
-      <button id="rainbowBtn" disabled>Rainbow</button>
-      <button id="lavaBtn" disabled>Lava</button>
-      <button id="rumbleBtn" disabled>Rumble</button>
-    </div>
+<div class="row-5">
+<button id="solidBtn" class="active" disabled>Solid</button>
+<button id="breatheBtn" disabled>Breathe</button>
+<button id="rainbowBtn" disabled>Rainbow</button>
+<button id="lavaBtn" disabled>Lava</button>
+<button id="rumbleBtn" disabled>Rumble</button>
+</div>
 
-    <div id="lavaPanel" class="panel hidden">
-      <div class="label-row">
-        <span>Lava Colors (tap dot, drag dial)</span>
-        <strong id="lavaCount">3 / 6</strong>
-      </div>
-      <div id="lavaSlots" class="lava-slots"></div>
-      <div class="row-2">
-        <button id="addLavaBtn" disabled>+ Add Color</button>
-        <button id="remLavaBtn" disabled>- Remove</button>
-      </div>
-    </div>
+<div id="lavaPanel" class="panel hidden">
+<div class="label-row">
+<span>Lava Colors (tap dot, drag dial)</span>
+<strong id="lavaCount">3 / 6</strong>
+</div>
+<div id="lavaSlots" class="lava-slots"></div>
+<div class="row-2">
+<button id="addLavaBtn" disabled>+ Add Color</button>
+<button id="remLavaBtn" disabled>- Remove</button>
+</div>
+</div>
 
-    <label class="panel">
-      <span class="label-row">
-        <span>Fade / Cycle Speed</span>
-        <strong id="speedLabel">50%</strong>
-      </span>
-      <input id="speedSlider" type="range" min="1" max="100" value="50" disabled />
-    </label>
+<label class="panel">
+<span class="label-row">
+<span>Fade / Cycle Speed</span>
+<strong id="speedLabel">50%</strong>
+</span>
+<input id="speedSlider" type="range" min="1" max="100" value="50" disabled />
+</label>
 
-    <div class="panel">
-      <div class="label-row">
-        <span>Auto-Sleep Timer</span>
-        <strong id="sleepLabel">Off (30 min)</strong>
-      </div>
-      <input id="sleepSlider" type="range" min="1" max="120" value="30" disabled />
-      <button id="sleepBtn" disabled>Sleep Timer: OFF</button>
-      <button id="rumbleOverlayBtn" disabled>Rumble Overlay: OFF</button>
-    </div>
-  </main>
+<div class="panel">
+<div class="label-row">
+<span>Auto-Sleep Timer</span>
+<strong id="sleepLabel">Off (30 min)</strong>
+</div>
+<input id="sleepSlider" type="range" min="1" max="120" value="30" disabled />
+<button id="sleepBtn" disabled>Sleep Timer: OFF</button>
+<button id="rumbleOverlayBtn" disabled>Rumble Overlay: OFF</button>
+</div>
 
-  <script>
-    const SERVICE_UUID = "19b10000-e8f2-537e-4f6c-d104768a1214";
-    const CHAR_UUID = "19b10001-e8f2-537e-4f6c-d104768a1214";
-    const el = (id) => document.getElementById(id);
+<div class="panel">
+<div class="label-row">
+<span>App Background</span>
+<strong id="bgLabel">Default</strong>
+</div>
+<div class="row-4">
+<button type="button" data-bg="default">Default</button>
+<button type="button" data-bg="midnight">Midnight</button>
+<button type="button" data-bg="crimson">Crimson</button>
+<button type="button" data-bg="aurora">Aurora</button>
+</div>
+<div class="row-2">
+<button type="button" id="bgUploadBtn">+ Photo</button>
+<button type="button" id="bgResetBtn">Reset</button>
+</div>
+<input id="bgFileInput" type="file" accept="image/*" class="hidden" />
+</div>
+</main>
 
-    const statusEl = el("status");
-    const connectBtn = el("connectBtn");
-    const onBtn = el("onBtn");
-    const offBtn = el("offBtn");
-    const wheelWrap = el("wheelWrap");
-    const colorWheel = el("colorWheel");
-    const wheelThumb = el("wheelThumb");
-    const hexDot = el("hexDot");
-    const hexLabel = el("hexLabel");
-    const brightSlider = el("brightSlider");
-    const brightLabel = el("brightLabel");
-    const solidBtn = el("solidBtn");
-    const breatheBtn = el("breatheBtn");
-    const rainbowBtn = el("rainbowBtn");
-    const lavaBtn = el("lavaBtn");
-    const rumbleBtn = el("rumbleBtn");
-    const lavaPanel = el("lavaPanel");
-    const lavaSlots = el("lavaSlots");
-    const lavaCount = el("lavaCount");
-    const addLavaBtn = el("addLavaBtn");
-    const remLavaBtn = el("remLavaBtn");
-    const speedSlider = el("speedSlider");
-    const speedLabel = el("speedLabel");
-    const sleepSlider = el("sleepSlider");
-    const sleepLabel = el("sleepLabel");
-    const sleepBtn = el("sleepBtn");
-    const rumbleOverlayBtn = el("rumbleOverlayBtn");
+<script>
+const SERVICE_UUID = "19b10000-e8f2-537e-4f6c-d104768a1214";
+const CHAR_UUID = "19b10001-e8f2-537e-4f6c-d104768a1214";
+const BG_STORAGE_KEY = "ps5_bcb_led_bg_v1";
+const el = (id) => document.getElementById(id);
 
-    let bleDevice = null;
-    let ledChar = null;
-    let writeQueue = Promise.resolve();
-    let isOn = false;
-    let isConnected = false;
-    let currentHex = "#ff0080";
-    let currentBrightness = 255;
-    let currentMode = 0;
-    let currentSpeed = 50;
-    let sleepEnabled = false;
-    let sleepMinutes = 30;
-    let rumbleOverlay = false;
-    let dragging = false;
-    let lavaColors = ["#ff2a00", "#ff9900", "#9900ff"];
-    let lavaIdx = 0;
+const statusEl = el("status");
+const connectBtn = el("connectBtn");
+const onBtn = el("onBtn");
+const offBtn = el("offBtn");
+const wheelWrap = el("wheelWrap");
+const colorWheel = el("colorWheel");
+const wheelThumb = el("wheelThumb");
+const hexDot = el("hexDot");
+const hexLabel = el("hexLabel");
+const brightSlider = el("brightSlider");
+const brightLabel = el("brightLabel");
+const solidBtn = el("solidBtn");
+const breatheBtn = el("breatheBtn");
+const rainbowBtn = el("rainbowBtn");
+const lavaBtn = el("lavaBtn");
+const rumbleBtn = el("rumbleBtn");
+const lavaPanel = el("lavaPanel");
+const lavaSlots = el("lavaSlots");
+const lavaCount = el("lavaCount");
+const addLavaBtn = el("addLavaBtn");
+const remLavaBtn = el("remLavaBtn");
+const speedSlider = el("speedSlider");
+const speedLabel = el("speedLabel");
+const sleepSlider = el("sleepSlider");
+const sleepLabel = el("sleepLabel");
+const sleepBtn = el("sleepBtn");
+const rumbleOverlayBtn = el("rumbleOverlayBtn");
+const bgLabel = el("bgLabel");
+const bgUploadBtn = el("bgUploadBtn");
+const bgResetBtn = el("bgResetBtn");
+const bgFileInput = el("bgFileInput");
+const bgPresetBtns = Array.from(document.querySelectorAll("[data-bg]"));
 
-    const S = 220;
-    const R = 110;
-    const hb = (n) => n.toString(16).padStart(2, "0");
-    const ph = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const BG_PRESETS = {
+default: { label: "Default", css: "#111318" },
+midnight: { label: "Midnight", css: "linear-gradient(160deg, #070b18 0%, #0f1e42 55%, #162a56 100%)" },
+crimson: { label: "Crimson", css: "linear-gradient(160deg, #14080d 0%, #34101d 55%, #1d0c24 100%)" },
+aurora: { label: "Aurora", css: "linear-gradient(160deg, #09131c 0%, #0e3842 45%, #2b184a 100%)" }
+};
 
-    function hsvToRgb(h, s) {
-      const k = (h / 60) % 6;
-      const x = s * (1 - Math.abs((k % 2) - 1));
-      const m = 1 - s;
-      let r = 0, g = 0, b = 0;
-      if (k < 1) { r = s; g = x; }
-      else if (k < 2) { r = x; g = s; }
-      else if (k < 3) { g = s; b = x; }
-      else if (k < 4) { g = x; b = s; }
-      else if (k < 5) { r = x; b = s; }
-      else { r = s; b = x; }
-      return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
-    }
+function applyBackground(cfg, save) {
+const chosen = cfg || { type: "preset", value: "default" };
+bgPresetBtns.forEach((b) => {
+b.classList.toggle("active", chosen.type === "preset" && b.dataset.bg === chosen.value);
+});
+if (chosen.type === "image" && chosen.value) {
+document.body.style.background = "linear-gradient(rgba(10, 12, 18, 0.45), rgba(10, 12, 18, 0.45)), url('" + chosen.value + "') center / cover fixed no-repeat";
+bgLabel.textContent = "Custom Photo";
+} else {
+const key = BG_PRESETS[chosen.value] ? chosen.value : "default";
+document.body.style.background = BG_PRESETS[key].css;
+bgLabel.textContent = BG_PRESETS[key].label;
+}
+if (save) {
+try {
+localStorage.setItem(BG_STORAGE_KEY, JSON.stringify(chosen));
+} catch (err) {
+statusEl.textContent = "Photo too large to save; try a smaller image.";
+}
+}
+}
 
-    function rgbToHsv(r, g, b) {
-      r /= 255; g /= 255; b /= 255;
-      const mx = Math.max(r, g, b);
-      const mn = Math.min(r, g, b);
-      const d = mx - mn;
-      let h = 0;
-      if (d) {
-        if (mx === r) h = 60 * (((g - b) / d + 6) % 6);
-        else if (mx === g) h = 60 * ((b - r) / d + 2);
-        else h = 60 * ((r - g) / d + 4);
-      }
-      return [h, mx ? d / mx : 0];
-    }
+function loadBackground() {
+try {
+const raw = localStorage.getItem(BG_STORAGE_KEY);
+if (raw) {
+applyBackground(JSON.parse(raw), false);
+return;
+}
+} catch (err) {}
+applyBackground({ type: "preset", value: "default" }, false);
+}
 
-    function drawWheel() {
-      const ctx = colorWheel.getContext("2d");
-      const im = ctx.createImageData(S, S);
-      const a = im.data;
-      for (let y = 0; y < S; y++) {
-        for (let x = 0; x < S; x++) {
-          const dx = x - R + 0.5;
-          const dy = y - R + 0.5;
-          const d = Math.hypot(dx, dy);
-          if (d <= R) {
-            const [r, g, b] = hsvToRgb((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, Math.min(1, d / R));
-            const i = (y * S + x) * 4;
-            a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = 255;
-          }
-        }
-      }
-      ctx.putImageData(im, 0, 0);
-    }
+bgPresetBtns.forEach((b) => {
+b.onclick = () => applyBackground({ type: "preset", value: b.dataset.bg }, true);
+});
+bgUploadBtn.onclick = () => bgFileInput.click();
+bgResetBtn.onclick = () => {
+try { localStorage.removeItem(BG_STORAGE_KEY); } catch (err) {}
+bgFileInput.value = "";
+applyBackground({ type: "preset", value: "default" }, false);
+};
+bgFileInput.onchange = () => {
+const file = bgFileInput.files && bgFileInput.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = () => {
+const img = new Image();
+img.onload = () => {
+const maxSide = 1280;
+const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+const w = Math.max(1, Math.round(img.width * scale));
+const h = Math.max(1, Math.round(img.height * scale));
+const c = document.createElement("canvas");
+c.width = w;
+c.height = h;
+c.getContext("2d").drawImage(img, 0, 0, w, h);
+applyBackground({ type: "image", value: c.toDataURL("image/jpeg", 0.78) }, true);
+};
+img.src = reader.result;
+};
+reader.readAsDataURL(file);
+};
 
-    function placeThumb(h) {
-      const [r, g, b] = ph(h);
-      const [hue, sat] = rgbToHsv(r, g, b);
-      const rad = (hue * Math.PI) / 180;
-      const d = sat * (R - 2);
-      wheelThumb.style.left = ((R + Math.cos(rad) * d) / S) * 100 + "%";
-      wheelThumb.style.top = ((R + Math.sin(rad) * d) / S) * 100 + "%";
-      wheelThumb.style.background = h;
-      hexDot.style.background = h;
-      hexLabel.textContent = h.toUpperCase();
-    }
+let bleDevice = null;
+let ledChar = null;
+let writeQueue = Promise.resolve();
+let isOn = false;
+let isConnected = false;
+let currentHex = "#ff0080";
+let currentBrightness = 255;
+let currentMode = 0;
+let currentSpeed = 50;
+let sleepEnabled = false;
+let sleepMinutes = 30;
+let rumbleOverlay = false;
+let dragging = false;
+let lavaColors = ["#ff2a00", "#ff9900", "#9900ff"];
+let lavaIdx = 0;
 
-    function renderLava() {
-      lavaSlots.innerHTML = "";
-      lavaColors.forEach((c, i) => {
-        const b = document.createElement("button");
-        b.type = "button";        b.className = "lava-slot" + (i === lavaIdx ? " sel" : "");
-        b.style.background = c;
-        b.disabled = !isConnected;
-        b.onclick = () => {
-          lavaIdx = i;
-          currentHex = c;
-          placeThumb(c);
-          renderLava();
-        };
-        lavaSlots.appendChild(b);
-      });
-      lavaCount.textContent = lavaColors.length + " / 6";
-      addLavaBtn.disabled = !isConnected || lavaColors.length >= 6;
-      remLavaBtn.disabled = !isConnected || lavaColors.length <= 2;
-    }
+const S = 220;
+const R = 110;
+const hb = (n) => n.toString(16).padStart(2, "0");
+const ph = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
-    function setEn(e) {
-      isConnected = e;
-      [onBtn, offBtn, brightSlider, solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn, speedSlider, sleepSlider, sleepBtn, rumbleOverlayBtn]
-        .forEach((x) => { x.disabled = !e; });
-      wheelWrap.classList.toggle("disabled", !e);
-      renderLava();
-    }
+function hsvToRgb(h, s) {
+const k = (h / 60) % 6;
+const x = s * (1 - Math.abs((k % 2) - 1));
+const m = 1 - s;
+let r = 0, g = 0, b = 0;
+if (k < 1) { r = s; g = x; }
+else if (k < 2) { r = x; g = s; }
+else if (k < 3) { g = s; b = x; }
+else if (k < 4) { g = x; b = s; }
+else if (k < 5) { r = x; b = s; }
+else { r = s; b = x; }
+return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
 
-    function setPwr(o) {
-      isOn = o;
-      onBtn.classList.toggle("active", o);
-      offBtn.classList.toggle("active", !o);
-    }
+function rgbToHsv(r, g, b) {
+r /= 255; g /= 255; b /= 255;
+const mx = Math.max(r, g, b);
+const mn = Math.min(r, g, b);
+const d = mx - mn;
+let h = 0;
+if (d) {
+if (mx === r) h = 60 * (((g - b) / d + 6) % 6);
+else if (mx === g) h = 60 * ((b - r) / d + 2);
+else h = 60 * ((r - g) / d + 4);
+}
+return [h, mx ? d / mx : 0];
+}
 
-    function setMode(m) {
-      currentMode = m;
-      [solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn]
-        .forEach((b, i) => b.classList.toggle("active", m === i));
-      lavaPanel.classList.toggle("hidden", m !== 3);
-      if (m === 3) {
-        currentHex = lavaColors[lavaIdx];
-        placeThumb(currentHex);
-        renderLava();
-      }
-    }
+function drawWheel() {
+const ctx = colorWheel.getContext("2d");
+const im = ctx.createImageData(S, S);
+const a = im.data;
+for (let y = 0; y < S; y++) {
+for (let x = 0; x < S; x++) {
+const dx = x - R + 0.5;
+const dy = y - R + 0.5;
+const d = Math.hypot(dx, dy);
+if (d <= R) {
+const [r, g, b] = hsvToRgb((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, Math.min(1, d / R));
+const i = (y * S + x) * 4;
+a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = 255;
+}
+}
+}
+ctx.putImageData(im, 0, 0);
+}
 
-    function refSleep() {
-      sleepBtn.classList.toggle("active", sleepEnabled);
-      sleepBtn.textContent = sleepEnabled ? `Sleep Timer: ${sleepMinutes} min` : "Sleep Timer: OFF";
-      sleepLabel.textContent = sleepEnabled ? `Active (${sleepMinutes} min)` : `Off (${sleepMinutes} min)`;
-    }
+function placeThumb(h) {
+const [r, g, b] = ph(h);
+const [hue, sat] = rgbToHsv(r, g, b);
+const rad = (hue * Math.PI) / 180;
+const d = sat * (R - 2);
+wheelThumb.style.left = ((R + Math.cos(rad) * d) / S) * 100 + "%";
+wheelThumb.style.top = ((R + Math.sin(rad) * d) / S) * 100 + "%";
+wheelThumb.style.background = h;
+hexDot.style.background = h;
+hexLabel.textContent = h.toUpperCase();
+}
 
-    function refOverlay() {
-      rumbleOverlayBtn.classList.toggle("active", rumbleOverlay);
-      rumbleOverlayBtn.textContent = rumbleOverlay ? "Rumble Overlay: ON" : "Rumble Overlay: OFF";
-    }
+function renderLava() {
+lavaSlots.innerHTML = "";
+lavaColors.forEach((c, i) => {
+const b = document.createElement("button");
+b.type = "button";
+b.className = "lava-slot" + (i === lavaIdx ? " sel" : "");
+b.style.background = c;
+b.disabled = !isConnected;
+b.onclick = () => {
+lavaIdx = i;
+currentHex = c;
+placeThumb(c);
+renderLava();
+};
+lavaSlots.appendChild(b);
+});
+lavaCount.textContent = lavaColors.length + " / 6";
+addLavaBtn.disabled = !isConnected || lavaColors.length >= 6;
+remLavaBtn.disabled = !isConnected || lavaColors.length <= 2;
+}
 
-    function send() {
-      if (!ledChar) return;
-      const [r, g, b] = ph(currentHex);
-      const byte7 = (rumbleOverlay ? 0x80 : 0) | (sleepEnabled ? sleepMinutes : 0);
-      const arr = [
-        isOn ? 1 : 0,
-        r,
-        g,
-        b,
-        currentBrightness,
-        currentMode,
-        currentSpeed,
-        byte7,
-        lavaColors.length
-      ];
-      for (let i = 0; i < 6; i++) {
-        arr.push(...ph(lavaColors[i] || lavaColors[0]));
-      }
-      const p = new Uint8Array(arr);
-      writeQueue = writeQueue
-        .then(() => (ledChar.properties.writeWithoutResponse && ledChar.writeValueWithoutResponse
-          ? ledChar.writeValueWithoutResponse(p)
-          : ledChar.writeValue(p)))
-        .catch((e) => { statusEl.textContent = "Write error: " + e.message; });
-    }
+function setEn(e) {
+isConnected = e;
+[onBtn, offBtn, brightSlider, solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn, speedSlider, sleepSlider, sleepBtn, rumbleOverlayBtn]
+.forEach((x) => { x.disabled = !e; });
+wheelWrap.classList.toggle("disabled", !e);
+renderLava();
+}
 
-    function pick(e) {
-      const rc = colorWheel.getBoundingClientRect();
-      const mr = rc.width / 2;
-      const dx = e.clientX - (rc.left + mr);
-      const dy = e.clientY - (rc.top + mr);
-      const [r, g, b] = hsvToRgb(
-        (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360,
-        Math.min(mr, Math.hypot(dx, dy)) / mr
-      );
-      currentHex = "#" + hb(r) + hb(g) + hb(b);
-      placeThumb(currentHex);
-      if (currentMode === 3) {
-        lavaColors[lavaIdx] = currentHex;
-        renderLava();
-      } else if (currentMode === 2) {
-        setMode(0);
-      }
-      setPwr(true);
-      send();
-    }
+function setPwr(o) {
+isOn = o;
+onBtn.classList.toggle("active", o);
+offBtn.classList.toggle("active", !o);
+}
 
-    function apply(v) {
-      if (v.byteLength < 7) return;
-      if (v.byteLength >= 27) {
-        const cnt = Math.min(6, Math.max(2, v.getUint8(8)));
-        lavaColors = Array.from({ length: cnt }, (_, i) =>
-          "#" + [0, 1, 2].map((k) => hb(v.getUint8(9 + i * 3 + k))).join("")
-        );
-        lavaIdx = 0;
-      }
-      currentHex = "#" + [1, 2, 3].map((k) => hb(v.getUint8(k))).join("");
-      placeThumb(currentHex);
-      currentBrightness = v.getUint8(4);
-      brightSlider.value = String(currentBrightness);
-      brightLabel.textContent = Math.round((currentBrightness / 255) * 100) + "%";
-      const rm = v.getUint8(5);
-      setMode(rm <= 4 ? rm : 0);
-      currentSpeed = Math.min(100, Math.max(1, v.getUint8(6)));
-      speedSlider.value = String(currentSpeed);
-      speedLabel.textContent = currentSpeed + "%";
-      if (v.byteLength >= 8) {
-        const raw7 = v.getUint8(7);
-        rumbleOverlay = (raw7 & 0x80) !== 0;
-        const rs = raw7 & 0x7f;
-        if (!rs) sleepEnabled = false;
-        else {
-          sleepEnabled = true;
-          sleepMinutes = Math.min(120, Math.max(1, rs));
-          sleepSlider.value = String(sleepMinutes);
-        }
-        refSleep();
-        refOverlay();
-      }
-      renderLava();
-      setPwr(v.getUint8(0) !== 0);
-    }
+function setMode(m) {
+currentMode = m;
+[solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn]
+.forEach((b, i) => b.classList.toggle("active", m === i));
+lavaPanel.classList.toggle("hidden", m !== 3);
+if (m === 3) {
+currentHex = lavaColors[lavaIdx];
+placeThumb(currentHex);
+renderLava();
+}
+}
 
-    wheelWrap.onpointerdown = (e) => {
-      if (wheelWrap.classList.contains("disabled")) return;
-      dragging = true;
-      wheelWrap.setPointerCapture(e.pointerId);
-      pick(e);
-    };
-    wheelWrap.onpointermove = (e) => { if (dragging) pick(e); };
-    wheelWrap.onpointerup = wheelWrap.onpointercancel = () => { dragging = false; };
+function refSleep() {
+sleepBtn.classList.toggle("active", sleepEnabled);
+sleepBtn.textContent = sleepEnabled ? "Sleep Timer: " + sleepMinutes + " min" : "Sleep Timer: OFF";
+sleepLabel.textContent = sleepEnabled ? "Active (" + sleepMinutes + " min)" : "Off (" + sleepMinutes + " min)";
+}
 
-    connectBtn.onclick = async () => {
-      if (!navigator.bluetooth) {
-        statusEl.textContent = "Web Bluetooth requires Chrome over HTTPS or localhost.";
-        return;
-      }
-      if (bleDevice && bleDevice.gatt.connected) {
-        bleDevice.gatt.disconnect();
-        return;
-      }
-      try {
-        statusEl.textContent = "Scanning for PS5-BCB-LED...";
-        bleDevice = await navigator.bluetooth.requestDevice({
-          filters: [{ name: "PS5-BCB-LED" }],
-          optionalServices: [SERVICE_UUID],
-        });
-        bleDevice.addEventListener("gattserverdisconnected", () => {
-          ledChar = null;
-          setEn(false);
-          onBtn.classList.remove("active");
-          offBtn.classList.remove("active");
-          connectBtn.textContent = "Connect to PS5-BCB-LED";
-          statusEl.textContent = "Disconnected";
-        });
-        const sv = await (await bleDevice.gatt.connect()).getPrimaryService(SERVICE_UUID);
-        ledChar = await sv.getCharacteristic(CHAR_UUID);
-        apply(await ledChar.readValue());
-        setEn(true);
-        connectBtn.textContent = "Disconnect";
-        statusEl.textContent = "Connected and synced with PS5-BCB-LED";
-      } catch (e) {
-        statusEl.textContent = "Connection canceled: " + e.message;
-      }
-    };
+function refOverlay() {
+rumbleOverlayBtn.classList.toggle("active", rumbleOverlay);
+rumbleOverlayBtn.textContent = rumbleOverlay ? "Rumble Overlay: ON" : "Rumble Overlay: OFF";
+}
 
-    onBtn.onclick = () => { setPwr(true); send(); };
-    offBtn.onclick = () => { setPwr(false); send(); };
-    brightSlider.oninput = () => {
-      currentBrightness = +brightSlider.value;
-      brightLabel.textContent = Math.round((currentBrightness / 255) * 100) + "%";
-      send();
-    };
-    speedSlider.oninput = () => {
-      currentSpeed = +speedSlider.value;
-      speedLabel.textContent = currentSpeed + "%";
-      send();
-    };
-    sleepSlider.oninput = () => {
-      sleepMinutes = +sleepSlider.value;
-      refSleep();
-      if (sleepEnabled) send();
-    };
-    sleepBtn.onclick = () => {
-      sleepEnabled = !sleepEnabled;
-      refSleep();
-      send();
-    };
-    rumbleOverlayBtn.onclick = () => {
-      rumbleOverlay = !rumbleOverlay;
-      refOverlay();
-      send();
-    };
-    addLavaBtn.onclick = () => {
-      if (lavaColors.length >= 6) return;
-      lavaColors.push(currentHex);
-      lavaIdx = lavaColors.length - 1;
-      renderLava();
-      setPwr(true);
-      send();
-    };
-    remLavaBtn.onclick = () => {
-      if (lavaColors.length <= 2) return;
-      lavaColors.splice(lavaIdx, 1);
-      lavaIdx = Math.min(lavaIdx, lavaColors.length - 1);
-      currentHex = lavaColors[lavaIdx];
-      placeThumb(currentHex);
-      renderLava();
-      send();
-    };
-    [solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn].forEach((b, i) => {
-      b.onclick = () => { setMode(i); setPwr(true); send(); };
-    });
+function send() {
+if (!ledChar) return;
+const [r, g, b] = ph(currentHex);
+const byte7 = (rumbleOverlay ? 0x80 : 0) | (sleepEnabled ? sleepMinutes : 0);
+const arr = [
+isOn ? 1 : 0,
+r,
+g,
+b,
+currentBrightness,
+currentMode,
+currentSpeed,
+byte7,
+lavaColors.length
+];
+for (let i = 0; i < 6; i++) {
+arr.push(...ph(lavaColors[i] || lavaColors[0]));
+}
+const p = new Uint8Array(arr);
+writeQueue = writeQueue
+.then(() => (ledChar.properties.writeWithoutResponse && ledChar.writeValueWithoutResponse
+? ledChar.writeValueWithoutResponse(p)
+: ledChar.writeValue(p)))
+.catch((e) => { statusEl.textContent = "Write error: " + e.message; });
+}
 
-    drawWheel();
-    placeThumb(currentHex);
-    renderLava();
-    refSleep();
-    refOverlay();
-  </script>
+function pick(e) {
+const rc = colorWheel.getBoundingClientRect();
+const mr = rc.width / 2;
+const dx = e.clientX - (rc.left + mr);
+const dy = e.clientY - (rc.top + mr);
+const [r, g, b] = hsvToRgb(
+(Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360,
+Math.min(mr, Math.hypot(dx, dy)) / mr
+);
+currentHex = "#" + hb(r) + hb(g) + hb(b);
+placeThumb(currentHex);
+if (currentMode === 3) {
+lavaColors[lavaIdx] = currentHex;
+renderLava();
+} else if (currentMode === 2) {
+setMode(0);
+}
+setPwr(true);
+send();
+}
+
+function apply(v) {
+if (v.byteLength < 7) return;
+if (v.byteLength >= 27) {
+const cnt = Math.min(6, Math.max(2, v.getUint8(8)));
+lavaColors = Array.from({ length: cnt }, (_, i) =>
+"#" + [0, 1, 2].map((k) => hb(v.getUint8(9 + i * 3 + k))).join("")
+);
+lavaIdx = 0;
+}
+currentHex = "#" + [1, 2, 3].map((k) => hb(v.getUint8(k))).join("");
+placeThumb(currentHex);
+currentBrightness = v.getUint8(4);
+brightSlider.value = String(currentBrightness);
+brightLabel.textContent = Math.round((currentBrightness / 255) * 100) + "%";
+const rm = v.getUint8(5);
+setMode(rm <= 4 ? rm : 0);
+currentSpeed = Math.min(100, Math.max(1, v.getUint8(6)));
+speedSlider.value = String(currentSpeed);
+speedLabel.textContent = currentSpeed + "%";
+if (v.byteLength >= 8) {
+const raw7 = v.getUint8(7);
+rumbleOverlay = (raw7 & 0x80) !== 0;
+const rs = raw7 & 0x7f;
+if (!rs) sleepEnabled = false;
+else {
+sleepEnabled = true;
+sleepMinutes = Math.min(120, Math.max(1, rs));
+sleepSlider.value = String(sleepMinutes);
+}
+refSleep();
+refOverlay();
+}
+renderLava();
+setPwr(v.getUint8(0) !== 0);
+}
+
+wheelWrap.onpointerdown = (e) => {
+if (wheelWrap.classList.contains("disabled")) return;
+dragging = true;
+wheelWrap.setPointerCapture(e.pointerId);
+pick(e);
+};
+wheelWrap.onpointermove = (e) => { if (dragging) pick(e); };
+wheelWrap.onpointerup = wheelWrap.onpointercancel = () => { dragging = false; };
+
+connectBtn.onclick = async () => {
+if (!navigator.bluetooth) {
+statusEl.textContent = "Web Bluetooth requires Chrome over HTTPS or localhost.";
+return;
+}
+if (bleDevice && bleDevice.gatt.connected) {
+bleDevice.gatt.disconnect();
+return;
+}
+try {
+statusEl.textContent = "Scanning for PS5-BCB-LED...";
+bleDevice = await navigator.bluetooth.requestDevice({
+filters: [{ name: "PS5-BCB-LED" }],
+optionalServices: [SERVICE_UUID],
+});
+bleDevice.addEventListener("gattserverdisconnected", () => {
+ledChar = null;
+setEn(false);
+onBtn.classList.remove("active");
+offBtn.classList.remove("active");
+connectBtn.textContent = "Connect to PS5-BCB-LED";
+statusEl.textContent = "Disconnected";
+});
+const sv = await (await bleDevice.gatt.connect()).getPrimaryService(SERVICE_UUID);
+ledChar = await sv.getCharacteristic(CHAR_UUID);
+apply(await ledChar.readValue());
+setEn(true);
+connectBtn.textContent = "Disconnect";
+statusEl.textContent = "Connected and synced with PS5-BCB-LED";
+} catch (e) {
+statusEl.textContent = "Connection canceled: " + e.message;
+}
+};
+
+onBtn.onclick = () => { setPwr(true); send(); };
+offBtn.onclick = () => { setPwr(false); send(); };
+brightSlider.oninput = () => {
+currentBrightness = +brightSlider.value;
+brightLabel.textContent = Math.round((currentBrightness / 255) * 100) + "%";
+send();
+};
+speedSlider.oninput = () => {
+currentSpeed = +speedSlider.value;
+speedLabel.textContent = currentSpeed + "%";
+send();
+};
+sleepSlider.oninput = () => {
+sleepMinutes = +sleepSlider.value;
+refSleep();
+if (sleepEnabled) send();
+};
+sleepBtn.onclick = () => {
+sleepEnabled = !sleepEnabled;
+refSleep();
+send();
+};
+rumbleOverlayBtn.onclick = () => {
+rumbleOverlay = !rumbleOverlay;
+refOverlay();
+send();
+};
+addLavaBtn.onclick = () => {
+if (lavaColors.length >= 6) return;
+lavaColors.push(currentHex);
+lavaIdx = lavaColors.length - 1;
+renderLava();
+setPwr(true);
+send();
+};
+remLavaBtn.onclick = () => {
+if (lavaColors.length <= 2) return;
+lavaColors.splice(lavaIdx, 1);
+lavaIdx = Math.min(lavaIdx, lavaColors.length - 1);
+currentHex = lavaColors[lavaIdx];
+placeThumb(currentHex);
+renderLava();
+send();
+};
+[solidBtn, breatheBtn, rainbowBtn, lavaBtn, rumbleBtn].forEach((b, i) => {
+b.onclick = () => { setMode(i); setPwr(true); send(); };
+});
+
+loadBackground();
+drawWheel();
+placeThumb(currentHex);
+renderLava();
+refSleep();
+refOverlay();
+</script>
 </body>
 </html>
+
+
 
